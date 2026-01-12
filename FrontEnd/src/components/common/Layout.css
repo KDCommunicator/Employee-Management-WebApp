@@ -1,0 +1,67 @@
+.layout-container {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+}
+
+.layout-content {
+    display: flex;
+    flex: 1;
+    margin-top: 150px;
+    /* Increased to 150px to ensure full visibility below taller header */
+}
+
+
+.sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    height: 100vh;
+    z-index: 1000;
+}
+
+
+.main-content {
+    flex: 1;
+    min-height: calc(100vh - 64px);
+    transition: margin-left 0.3s ease;
+    background-color: #f8fafc;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+}
+
+
+.main-content.expanded {
+    margin-left: 280px;
+}
+
+.main-content.collapsed {
+    margin-left: 70px;
+}
+
+
+.content-wrapper {
+    padding: 1.5rem;
+    flex: 1;
+}
+
+
+.footer {
+    margin-top: auto;
+}
+
+
+.dark .main-content {
+    background-color: #0f172a;
+}
+
+.light .main-content {
+    background-color: #f8fafc;
+}
+
+
+.p-6 {
+    padding: 80px 1.5rem 1.5rem 1.5rem;
+}

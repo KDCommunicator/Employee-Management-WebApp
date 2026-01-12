@@ -1,0 +1,10 @@
+package com.employeemanagement.repository;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.stereotype.Repository;
+
+import com.employeemanagement.model.SalaryStructure;
+
+@Repository
+public interface SalaryStructureRepository extends JpaRepository<SalaryStructure, Long> {
+}
