@@ -4,9 +4,11 @@ import java.time.LocalDate;
 import java.util.List;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.employeemanagement.model.TrainingParticipant;
 
@@ -18,6 +20,12 @@ public interface TrainingParticipantRepository extends JpaRepository<TrainingPar
 
         // Find all trainings for a specific employee
         List<TrainingParticipant> findByEmployeeId(String employeeId);
+
+        @Modifying
+        @Transactional
+        @Query("UPDATE TrainingParticipant tp SET tp.employeeName = :employeeName WHERE tp.employeeId = :employeeId")
+        void updateEmployeeName(@Param("employeeId") String employeeId,
+                        @Param("employeeName") String employeeName);
 
         // Find specific participant for a training
         List<TrainingParticipant> findByTrainingIdAndEmployeeId(Long trainingId, String employeeId);
@@ -104,7 +112,7 @@ public interface TrainingParticipantRepository extends JpaRepository<TrainingPar
         List<TrainingParticipant> findParticipantsNeedingReminders(@Param("today") LocalDate today,
                         @Param("endDate") LocalDate endDate);
 
-        @org.springframework.data.jpa.repository.Modifying
-        @org.springframework.transaction.annotation.Transactional
+        @Modifying
+        @Transactional
         void deleteByEmployeeId(String employeeId);
 }

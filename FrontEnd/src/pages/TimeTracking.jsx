@@ -439,23 +439,25 @@ const TimeTrackingPage = () => {
                                         ))}
                                     </select>
                                 </div>
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-1">Select Task</label>
-                                    <select
-                                        value={timerSelection.taskId}
-                                        onChange={(e) => setTimerSelection({ ...timerSelection, taskId: e.target.value })}
-                                        className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-                                    >
-                                        <option value="none">Enter Manual Description</option>
-                                        {userTasks
-                                            .filter(t => timerSelection.projectId === 'none' || t.projectId === timerSelection.projectId)
-                                            .map(t => (
-                                                <option key={t.id} value={t.id}>{t.title}</option>
-                                            ))
-                                        }
-                                    </select>
-                                </div>
-                                {timerSelection.taskId === 'none' && (
+                                {isAdmin && (
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-700 mb-1">Select Task</label>
+                                        <select
+                                            value={timerSelection.taskId}
+                                            onChange={(e) => setTimerSelection({ ...timerSelection, taskId: e.target.value })}
+                                            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                                        >
+                                            <option value="none">Enter Manual Description</option>
+                                            {userTasks
+                                                .filter(t => timerSelection.projectId === 'none' || t.projectId === timerSelection.projectId)
+                                                .map(t => (
+                                                    <option key={t.id} value={t.id}>{t.title}</option>
+                                                ))
+                                            }
+                                        </select>
+                                    </div>
+                                )}
+                                {(timerSelection.taskId === 'none' || !isAdmin) && (
                                     <div>
                                         <label className="block text-sm font-medium text-gray-700 mb-1">Task Description</label>
                                         <input

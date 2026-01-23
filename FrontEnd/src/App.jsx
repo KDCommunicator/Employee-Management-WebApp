@@ -41,6 +41,7 @@ function App() {
             <Routes>
               {/* Public Routes */}
               <Route path="/login" element={<Login />} />
+              <Route path="/" element={<Navigate to="/login" replace />} />
 
               {/* Protected Routes with Layout */}
               <Route element={
@@ -48,7 +49,6 @@ function App() {
                   <Layout />
                 </PrivateRoute>
               }>
-                <Route path="/" element={<Navigate to="/dashboard" replace />} />
 
                 {/* Dashboard (Accessible to all) */}
                 <Route path="/dashboard" element={<Dashboard />} />
@@ -93,6 +93,10 @@ function App() {
                 <Route path="/careers" element={<PositionOpenings />} />
                 <Route path="/careers/:id" element={<PositionDetail />} />
                 <Route path="/time-tracking" element={<TimeTracking />} />
+
+                {/* Legacy Route Aliases for old notifications */}
+                <Route path="/trainings/*" element={<Navigate to="/training" replace />} />
+                <Route path="/projects/*" element={<Navigate to="/tasks/projects" replace />} />
               </Route>
 
               {/* Catch all - redirect to dashboard (not root) */}

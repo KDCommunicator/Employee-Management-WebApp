@@ -20,6 +20,11 @@ public interface PerformanceReviewRepository extends JpaRepository<PerformanceRe
 
         List<PerformanceReview> findByReviewerId(String reviewerId);
 
+        @Modifying
+        @Transactional
+        @Query("UPDATE PerformanceReview pr SET pr.reviewerName = :reviewerName WHERE pr.reviewerId = :reviewerId")
+        void updateReviewerName(@Param("reviewerId") String reviewerId, @Param("reviewerName") String reviewerName);
+
         List<PerformanceReview> findByReviewStatus(String status);
 
         List<PerformanceReview> findByReviewPeriod(String period);

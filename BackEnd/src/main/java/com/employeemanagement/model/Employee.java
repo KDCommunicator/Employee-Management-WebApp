@@ -127,7 +127,6 @@ public class Employee {
     @Column(name = "updated_at")
     private LocalDateTime updatedAt;
 
-    // New fields added to fix the repository queries
     @Column(name = "next_review_date")
     private LocalDate nextReviewDate;
 
@@ -446,7 +445,6 @@ public class Employee {
         this.updatedAt = updatedAt;
     }
 
-    // New getters and setters for the added fields
     public LocalDate getNextReviewDate() {
         return nextReviewDate;
     }

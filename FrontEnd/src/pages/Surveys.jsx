@@ -111,7 +111,7 @@ const SurveyList = () => {
 
     const filteredSurveys = surveys.filter(survey => {
         if (filters.status !== 'all' && survey.status !== filters.status) return false;
-        if (filters.type !== 'all' && survey.type !== filters.type) return false;
+        if (filters.type !== 'all' && survey.surveyType !== filters.type) return false;
         if (filters.search && !survey.title.toLowerCase().includes(filters.search.toLowerCase())) return false;
         return true;
     });
@@ -269,7 +269,7 @@ const SurveyList = () => {
                             )
                         },
                         {
-                            field: 'type', header: 'Type', sortable: true,
+                            field: 'surveyType', header: 'Type', sortable: true,
                             render: (value) => getTypeBadge(value)
                         },
                         {

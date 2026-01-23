@@ -37,6 +37,12 @@ export const trainingAPI = {
         return response.data;
     },
 
+    // Cancel training
+    cancel: async (id) => {
+        const response = await axiosInstance.put(`/trainings/${id}/cancel`);
+        return response.data;
+    },
+
     // Register participant
     registerParticipant: async (trainingId, employeeId) => {
         const response = await axiosInstance.post(`/trainings/${trainingId}/register`, { employeeId });

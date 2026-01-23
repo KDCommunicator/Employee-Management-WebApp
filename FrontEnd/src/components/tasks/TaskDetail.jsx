@@ -224,23 +224,25 @@ const TaskDetail = () => {
                         <p className="text-gray-600">View and manage task information</p>
                     </div>
                 </div>
-                <div className="flex space-x-3">
-                    <Link
-                        to={`/tasks/${id}/edit`}
-                        className="px-4 py-2 bg-white border border-gray-200 text-gray-700 font-medium rounded-lg hover:bg-gray-50 transition-colors duration-200 flex items-center shadow-sm"
-                    >
-                        <Edit className="h-4 w-4 mr-2" />
-                        Edit Task
-                    </Link>
-                    <button
-                        onClick={handleDeleteTask}
-                        disabled={deleting}
-                        className="px-4 py-2 bg-red-50 text-red-600 font-medium rounded-lg hover:bg-red-100 transition-colors duration-200 flex items-center border border-red-100 disabled:opacity-50"
-                    >
-                        <Trash2 className="h-4 w-4 mr-2" />
-                        {deleting ? 'Deleting...' : 'Delete Task'}
-                    </button>
-                </div>
+                {user?.role === 'ADMIN' && (
+                    <div className="flex space-x-3">
+                        <Link
+                            to={`/tasks/${id}/edit`}
+                            className="px-4 py-2 bg-white border border-gray-200 text-gray-700 font-medium rounded-lg hover:bg-gray-50 transition-colors duration-200 flex items-center shadow-sm"
+                        >
+                            <Edit className="h-4 w-4 mr-2" />
+                            Edit Task
+                        </Link>
+                        <button
+                            onClick={handleDeleteTask}
+                            disabled={deleting}
+                            className="px-4 py-2 bg-red-50 text-red-600 font-medium rounded-lg hover:bg-red-100 transition-colors duration-200 flex items-center border border-red-100 disabled:opacity-50"
+                        >
+                            <Trash2 className="h-4 w-4 mr-2" />
+                            {deleting ? 'Deleting...' : 'Delete Task'}
+                        </button>
+                    </div>
+                )}
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -287,80 +289,84 @@ const TaskDetail = () => {
                         )}
 
                         {/* Progress */}
-                        <div className="mb-6">
-                            <div className="flex justify-between items-center mb-2">
-                                <h3 className="text-lg font-semibold text-gray-800">Progress</h3>
-                                <span className="text-lg font-bold text-blue-600">{progress}%</span>
-                            </div>
-                            <div className="relative pt-1">
-                                <div className="flex mb-2 items-center justify-between">
-                                    <div className="w-full bg-gray-200 rounded-full h-4">
-                                        <div
-                                            className="bg-blue-600 h-4 rounded-full transition-all duration-300"
-                                            style={{ width: `${progress}%` }}
-                                        ></div>
+                        {user?.employeeId === task.employeeId && (
+                            <div className="mb-6">
+                                <div className="flex justify-between items-center mb-2">
+                                    <h3 className="text-lg font-semibold text-gray-800">Progress</h3>
+                                    <span className="text-lg font-bold text-blue-600">{progress}%</span>
+                                </div>
+                                <div className="relative pt-1">
+                                    <div className="flex mb-2 items-center justify-between">
+                                        <div className="w-full bg-gray-200 rounded-full h-4">
+                                            <div
+                                                className="bg-blue-600 h-4 rounded-full transition-all duration-300"
+                                                style={{ width: `${progress}%` }}
+                                            ></div>
+                                        </div>
+                                    </div>
+                                    <div className="flex justify-between text-sm text-gray-600">
+                                        <span>0%</span>
+                                        <span>50%</span>
+                                        <span>100%</span>
                                     </div>
                                 </div>
-                                <div className="flex justify-between text-sm text-gray-600">
-                                    <span>0%</span>
-                                    <span>50%</span>
-                                    <span>100%</span>
+                                <div className="flex justify-center mt-4 space-x-2">
+                                    {[0, 25, 50, 75, 100].map(value => (
+                                        <button
+                                            key={value}
+                                            onClick={() => handleProgressChange(value)}
+                                            className={`px-3 py-1 rounded-lg text-sm ${progress === value
+                                                ? 'bg-blue-600 text-white'
+                                                : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                                                }`}
+                                        >
+                                            {value}%
+                                        </button>
+                                    ))}
                                 </div>
                             </div>
-                            <div className="flex justify-center mt-4 space-x-2">
-                                {[0, 25, 50, 75, 100].map(value => (
-                                    <button
-                                        key={value}
-                                        onClick={() => handleProgressChange(value)}
-                                        className={`px-3 py-1 rounded-lg text-sm ${progress === value
-                                            ? 'bg-blue-600 text-white'
-                                            : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                                            }`}
-                                    >
-                                        {value}%
-                                    </button>
-                                ))}
-                            </div>
-                        </div>
+                        )}
 
                         {/* Quick Actions */}
-                        <div className="bg-blue-50 rounded-lg p-4 mb-6">
-                            <h3 className="font-semibold text-gray-800 mb-3">Quick Actions</h3>
-                            <div className="flex flex-wrap gap-3">
-                                <button
-                                    onClick={() => handleStatusChange('IN_PROGRESS')}
-                                    disabled={task.status === 'IN_PROGRESS'}
-                                    className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
-                                >
-                                    Start Task
-                                </button>
-                                <button
-                                    onClick={() => handleStatusChange('COMPLETED')}
-                                    disabled={task.status === 'COMPLETED'}
-                                    className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
-                                >
-                                    Mark Complete
-                                </button>
-                                <button
-                                    onClick={() => handleStatusChange('ON_HOLD')}
-                                    disabled={task.status === 'ON_HOLD'}
-                                    className="px-4 py-2 bg-yellow-600 text-white rounded-lg hover:bg-yellow-700 transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
-                                >
-                                    Put On Hold
-                                </button>
-                                <select
-                                    value={task.status}
-                                    onChange={(e) => handleStatusChange(e.target.value)}
-                                    className="px-4 py-2 bg-white border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                                >
-                                    <option value="PENDING">Pending</option>
-                                    <option value="IN_PROGRESS">In Progress</option>
-                                    <option value="ON_HOLD">On Hold</option>
-                                    <option value="COMPLETED">Completed</option>
-                                    <option value="CANCELLED">Cancelled</option>
-                                </select>
+                        {user?.employeeId === task.employeeId && (
+                            <div className="bg-blue-50 rounded-lg p-4 mb-6">
+                                <h3 className="font-semibold text-gray-800 mb-3">Quick Actions</h3>
+                                <div className="flex flex-wrap gap-3">
+                                    <button
+                                        onClick={() => handleStatusChange('IN_PROGRESS')}
+                                        disabled={task.status === 'IN_PROGRESS'}
+                                        className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+                                    >
+                                        Start Task
+                                    </button>
+                                    <button
+                                        onClick={() => handleStatusChange('COMPLETED')}
+                                        disabled={task.status === 'COMPLETED'}
+                                        className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+                                    >
+                                        Mark Complete
+                                    </button>
+                                    <button
+                                        onClick={() => handleStatusChange('ON_HOLD')}
+                                        disabled={task.status === 'ON_HOLD'}
+                                        className="px-4 py-2 bg-yellow-600 text-white rounded-lg hover:bg-yellow-700 transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+                                    >
+                                        Put On Hold
+                                    </button>
+                                    <select
+                                        value={task.status}
+                                        onChange={(e) => handleStatusChange(e.target.value)}
+                                        className="px-4 py-2 bg-white border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                                    >
+                                        <option value="PENDING">Pending</option>
+                                        <option value="IN_PROGRESS">In Progress</option>
+                                        <option value="ON_HOLD">On Hold</option>
+                                        <option value="COMPLETED">Completed</option>
+                                        <option value="CANCELLED">Cancelled</option>
+                                    </select>
+                                </div>
                             </div>
-                        </div>
+                        )}
 
                         {/* Comments */}
                         <div>
@@ -369,75 +375,79 @@ const TaskDetail = () => {
                                 Comments & Updates
                             </h3>
 
-                            {/* Add Comment */}
-                            <form onSubmit={handleCommentSubmit} className="mb-6">
-                                <div className="flex space-x-3">
-                                    <div className="flex-shrink-0">
-                                        <div className="h-10 w-10 bg-blue-100 rounded-full flex items-center justify-center">
-                                            <span className="font-semibold text-blue-600">
-                                                {user?.name ? user.name.charAt(0).toUpperCase() : 'U'}
-                                            </span>
-                                        </div>
-                                    </div>
-                                    <div className="flex-1">
-                                        <textarea
-                                            value={comment}
-                                            onChange={(e) => setComment(e.target.value)}
-                                            placeholder="Add a comment or update..."
-                                            rows="3"
-                                            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                                        />
-                                        <div className="flex justify-between items-center mt-2">
-                                            <button
-                                                type="button"
-                                                className="text-gray-500 hover:text-gray-700 flex items-center"
-                                            >
-                                                <Paperclip className="h-4 w-4 mr-1" />
-                                                Attach file
-                                            </button>
-                                            <button
-                                                type="submit"
-                                                disabled={!comment.trim()}
-                                                className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
-                                            >
-                                                Post Comment
-                                            </button>
-                                        </div>
-                                    </div>
-                                </div>
-                            </form>
-
-                            {/* Comments List */}
-                            <div className="space-y-4">
-                                {comments.length > 0 ? (
-                                    comments.map(comment => (
-                                        <div key={comment.id} className="flex space-x-3">
-                                            <div className="flex-shrink-0">
-                                                <div className="h-10 w-10 rounded-full bg-gray-100 flex items-center justify-center">
-                                                    <span className="font-semibold text-gray-600">
-                                                        {comment.employeeName ? comment.employeeName.charAt(0).toUpperCase() : 'U'}
-                                                    </span>
-                                                </div>
+                            {/* Add Comment - Only for assigned employee */}
+                            {user?.employeeId === task.employeeId && (
+                                <form onSubmit={handleCommentSubmit} className="mb-6">
+                                    <div className="flex space-x-3">
+                                        <div className="flex-shrink-0">
+                                            <div className="h-10 w-10 bg-blue-100 rounded-full flex items-center justify-center">
+                                                <span className="font-semibold text-blue-600">
+                                                    {user?.name ? user.name.charAt(0).toUpperCase() : 'U'}
+                                                </span>
                                             </div>
-                                            <div className="flex-1">
-                                                <div className="bg-gray-50 rounded-lg p-4">
-                                                    <div className="flex justify-between items-start mb-2">
-                                                        <div>
-                                                            <span className="font-medium text-gray-900">{comment.employeeName || 'Unknown User'}</span>
-                                                        </div>
-                                                        <span className="text-sm text-gray-500">
-                                                            {comment.createdAt ? new Date(comment.createdAt).toLocaleString() : 'Just now'}
+                                        </div>
+                                        <div className="flex-1">
+                                            <textarea
+                                                value={comment}
+                                                onChange={(e) => setComment(e.target.value)}
+                                                placeholder="Add a comment or update..."
+                                                rows="3"
+                                                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                                            />
+                                            <div className="flex justify-between items-center mt-2">
+                                                <button
+                                                    type="button"
+                                                    className="text-gray-500 hover:text-gray-700 flex items-center"
+                                                >
+                                                    <Paperclip className="h-4 w-4 mr-1" />
+                                                    Attach file
+                                                </button>
+                                                <button
+                                                    type="submit"
+                                                    disabled={!comment.trim()}
+                                                    className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+                                                >
+                                                    Post Comment
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </form>
+                            )}
+
+                            {/* Comments List - Only for Admins */}
+                            {user?.role === 'ADMIN' && (
+                                <div className="space-y-4">
+                                    {comments.length > 0 ? (
+                                        comments.map(comment => (
+                                            <div key={comment.id} className="flex space-x-3">
+                                                <div className="flex-shrink-0">
+                                                    <div className="h-10 w-10 rounded-full bg-gray-100 flex items-center justify-center">
+                                                        <span className="font-semibold text-gray-600">
+                                                            {comment.employeeName ? comment.employeeName.charAt(0).toUpperCase() : 'U'}
                                                         </span>
                                                     </div>
-                                                    <p className="text-gray-700">{comment.content}</p>
+                                                </div>
+                                                <div className="flex-1">
+                                                    <div className="bg-gray-50 rounded-lg p-4">
+                                                        <div className="flex justify-between items-start mb-2">
+                                                            <div>
+                                                                <span className="font-medium text-gray-900">{comment.employeeName || 'Unknown User'}</span>
+                                                            </div>
+                                                            <span className="text-sm text-gray-500">
+                                                                {comment.createdAt ? new Date(comment.createdAt).toLocaleString() : 'Just now'}
+                                                            </span>
+                                                        </div>
+                                                        <p className="text-gray-700">{comment.content}</p>
+                                                    </div>
                                                 </div>
                                             </div>
-                                        </div>
-                                    ))
-                                ) : (
-                                    <p className="text-gray-500 text-center py-4">No comments yet. Be the first to add one!</p>
-                                )}
-                            </div>
+                                        ))
+                                    ) : (
+                                        <p className="text-gray-500 text-center py-4">No comments yet.</p>
+                                    )}
+                                </div>
+                            )}
                         </div>
                     </div>
                 </div>

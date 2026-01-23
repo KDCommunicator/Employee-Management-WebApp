@@ -72,6 +72,17 @@ const UserProfile = () => {
             };
             setUserData(mappedData);
             setEditForm(mappedData);
+
+            // Proactively update Auth context with latest server data
+            if (updateAuthProfile) {
+                updateAuthProfile({
+                    firstName: mappedData.firstName,
+                    lastName: mappedData.lastName,
+                    email: mappedData.email,
+                    department: mappedData.department
+                });
+            }
+
             setError(null);
         } catch (err) {
             console.error('Error fetching employee profile:', err);

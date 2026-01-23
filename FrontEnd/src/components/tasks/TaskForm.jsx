@@ -2,6 +2,7 @@ import { AlertCircle, FileText, Flag, Tag, Users } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { employeesAPI } from '../../api/employees';
+import { projectAPI } from '../../api/projects';
 import { tasksAPI } from '../../api/tasks';
 
 const TaskForm = () => {
@@ -26,6 +27,8 @@ const TaskForm = () => {
     });
 
     const [employees, setEmployees] = useState([]);
+    const [allEmployees, setAllEmployees] = useState([]);
+    const [projects, setProjects] = useState([]);
     const [loading, setLoading] = useState(false);
     const [errors, setErrors] = useState({});
 
@@ -33,30 +36,44 @@ const TaskForm = () => {
 
     useEffect(() => {
         fetchEmployees();
-
-        // Handle pre-filling from navigation state
-        if (!isEditMode && location.state) {
-            const { projectId, projectName } = location.state;
-            if (projectId || projectName) {
-                setFormData(prev => ({
-                    ...prev,
-                    projectId: projectId || prev.projectId,
-                    projectName: projectName || prev.projectName
-                }));
-            }
-        }
+        fetchProjects();
 
         if (isEditMode) {
             fetchTask();
         }
-    }, [id, location.state]);
+    }, [id]);
+
+    useEffect(() => {
+        // Handle pre-filling from navigation state
+        if (!isEditMode && location.state && projects.length > 0) {
+            const { projectId, projectName } = location.state;
+            if (projectId) {
+                setFormData(prev => ({
+                    ...prev,
+                    projectId: projectId.toString(),
+                    projectName: projectName || prev.projectName
+                }));
+            }
+        }
+    }, [isEditMode, location.state, projects]);
 
     const fetchEmployees = async () => {
         try {
             const data = await employeesAPI.getAll();
-            setEmployees(data.filter(emp => emp.status === 'ACTIVE'));
+            const activeEmps = data.filter(emp => emp.status === 'ACTIVE');
+            setEmployees(activeEmps);
+            setAllEmployees(activeEmps);
         } catch (error) {
             console.error('Error fetching employees:', error);
+        }
+    };
+
+    const fetchProjects = async () => {
+        try {
+            const data = await projectAPI.getAll();
+            setProjects(data);
+        } catch (error) {
+            console.error('Error fetching projects:', error);
         }
     };
 
@@ -64,7 +81,10 @@ const TaskForm = () => {
         try {
             setLoading(true);
             const task = await tasksAPI.getById(id);
-            setFormData(task);
+            setFormData({
+                ...task,
+                projectId: task.projectId ? task.projectId.toString() : ''
+            });
         } catch (error) {
             console.error('Error fetching task:', error);
         } finally {
@@ -72,12 +92,48 @@ const TaskForm = () => {
         }
     };
 
+    // Filter employees when project changes
+    useEffect(() => {
+        const filterMembers = async () => {
+            if (formData.projectId && allEmployees.length > 0) {
+                try {
+                    const members = await projectAPI.getMembers(formData.projectId);
+                    const memberIds = members.map(m => m.employeeId);
+                    const filtered = allEmployees.filter(emp => memberIds.includes(emp.employeeId));
+                    setEmployees(filtered);
+
+                    // If current assignee is not in filtered list, clear it
+                    if (formData.employeeId && !memberIds.includes(formData.employeeId)) {
+                        setFormData(prev => ({ ...prev, employeeId: '' }));
+                    }
+                } catch (error) {
+                    console.error('Error filtering project members:', error);
+                    setEmployees(allEmployees);
+                }
+            } else {
+                setEmployees(allEmployees);
+            }
+        };
+
+        filterMembers();
+    }, [formData.projectId, allEmployees]);
+
     const handleChange = (e) => {
         const { name, value } = e.target;
-        setFormData(prev => ({
-            ...prev,
-            [name]: value
-        }));
+
+        if (name === 'projectId') {
+            const selectedProject = projects.find(p => p.id.toString() === value);
+            setFormData(prev => ({
+                ...prev,
+                projectId: value,
+                projectName: selectedProject ? selectedProject.name : ''
+            }));
+        } else {
+            setFormData(prev => ({
+                ...prev,
+                [name]: value
+            }));
+        }
 
         // Clear error for this field
         if (errors[name]) {
@@ -422,33 +478,27 @@ const TaskForm = () => {
                             </p>
                         </div>
 
-                        {/* Project Information */}
-                        <div>
+                        {/* Project Selection */}
+                        <div className="md:col-span-2">
                             <label className="block text-sm font-medium text-gray-700 mb-2">
-                                Project ID
+                                Project
                             </label>
-                            <input
-                                type="text"
+                            <select
                                 name="projectId"
                                 value={formData.projectId}
                                 onChange={handleChange}
                                 className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                                placeholder="e.g., PROJ-001"
-                            />
-                        </div>
-
-                        <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-2">
-                                Project Name
-                            </label>
-                            <input
-                                type="text"
-                                name="projectName"
-                                value={formData.projectName}
-                                onChange={handleChange}
-                                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                                placeholder="e.g., Website Redesign"
-                            />
+                            >
+                                <option value="">No Project (All Employees)</option>
+                                {projects.map(project => (
+                                    <option key={project.id} value={project.id.toString()}>
+                                        {project.name}
+                                    </option>
+                                ))}
+                            </select>
+                            <p className="mt-1 text-sm text-gray-500">
+                                Selecting a project will filter the assignee list to members of that project.
+                            </p>
                         </div>
                     </div>
                 </div>

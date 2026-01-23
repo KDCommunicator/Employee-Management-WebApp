@@ -7,7 +7,7 @@ import {
     Mail,
     MapPin,
     Phone,
-    Printer,
+    Plus,
     TrendingUp,
     User,
     Users
@@ -16,15 +16,24 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { departmentsAPI } from '../../api/departments';
 import { employeesAPI } from '../../api/employees';
+import { useAuth } from '../../contexts/AuthContext';
 import LoadingSpinner from '../common/LoadingSpinner';
+
 
 const DepartmentDetail = () => {
     const { id } = useParams();
     const navigate = useNavigate();
+    const { user: currentUser } = useAuth();
+    const isAdmin = currentUser?.role === 'ADMIN';
     const [department, setDepartment] = useState(null);
     const [employees, setEmployees] = useState([]);
+    const [allEmployees, setAllEmployees] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
+    const [showAddMember, setShowAddMember] = useState(false);
+    const [selectedEmployeeToAdd, setSelectedEmployeeToAdd] = useState('');
+    const [showEditManager, setShowEditManager] = useState(false);
+    const [selectedManagerId, setSelectedManagerId] = useState('');
 
     useEffect(() => {
         fetchDepartmentData();
@@ -35,16 +44,17 @@ const DepartmentDetail = () => {
             setLoading(true);
             setError(null);
 
-            const [deptData, allEmployees] = await Promise.all([
+            const [deptData, employeesData] = await Promise.all([
                 departmentsAPI.getById(id),
                 employeesAPI.getAll()
             ]);
 
             setDepartment(deptData);
+            setAllEmployees(employeesData);
 
             // Filter employees by department
-            const deptEmployees = Array.isArray(allEmployees)
-                ? allEmployees.filter(emp => emp.departmentId === parseInt(id) || emp.department === deptData.name)
+            const deptEmployees = Array.isArray(employeesData)
+                ? employeesData.filter(emp => emp.departmentId === parseInt(id) || emp.department === deptData.name)
                 : [];
             setEmployees(deptEmployees);
         } catch (error) {
@@ -95,11 +105,69 @@ const DepartmentDetail = () => {
 
     const getManagerInfo = () => {
         if (!department?.managerId) return null;
-        return employees.find(emp => emp.employeeId === department.managerId || emp.id === department.managerId);
+        return allEmployees.find(emp => emp.employeeId === department.managerId || emp.id === department.managerId);
     };
 
-    const handlePrint = () => {
-        window.print();
+
+    const handleAddMember = async () => {
+        if (!selectedEmployeeToAdd) return;
+
+        try {
+            const empToUpdate = allEmployees.find(e => e.employeeId === selectedEmployeeToAdd);
+            if (!empToUpdate) return;
+
+            const updatedData = {
+                ...empToUpdate,
+                departmentId: parseInt(id),
+                department: department.name
+            };
+
+            await employeesAPI.updateByEmployeeId(selectedEmployeeToAdd, updatedData);
+            setShowAddMember(false);
+            setSelectedEmployeeToAdd('');
+            fetchDepartmentData();
+        } catch (error) {
+            console.error('Error adding member:', error);
+            alert('Failed to add member: ' + error.message);
+        }
+    };
+
+    const handleRemoveMember = async (employeeId) => {
+        if (!window.confirm('Are you sure you want to remove this employee from the department?')) return;
+
+        try {
+            const empToUpdate = employees.find(e => e.employeeId === employeeId);
+            if (!empToUpdate) return;
+
+            const updatedData = {
+                ...empToUpdate,
+                departmentId: null,
+                department: 'Unassigned'
+            };
+
+            await employeesAPI.updateByEmployeeId(employeeId, updatedData);
+            fetchDepartmentData();
+        } catch (error) {
+            console.error('Error removing member:', error);
+            alert('Failed to remove member: ' + error.message);
+        }
+    };
+
+    const handleUpdateManager = async () => {
+        try {
+            const updatedDept = {
+                ...department,
+                managerId: selectedManagerId || null
+            };
+
+            await departmentsAPI.update(id, updatedDept);
+            setShowEditManager(false);
+            setSelectedManagerId('');
+            fetchDepartmentData();
+        } catch (error) {
+            console.error('Error updating manager:', error);
+            alert('Failed to update manager: ' + error.message);
+        }
     };
 
     if (loading) {
@@ -172,13 +240,6 @@ const DepartmentDetail = () => {
                     </div>
 
                     <div className="flex space-x-3">
-                        <button
-                            onClick={handlePrint}
-                            className="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors duration-200 flex items-center"
-                        >
-                            <Printer className="h-4 w-4 mr-2" />
-                            Print
-                        </button>
 
                         <Link
                             to={`/employees/departments/${id}/edit`}
@@ -319,12 +380,14 @@ const DepartmentDetail = () => {
                         {employees.length > 0 ? (
                             <div className="space-y-3">
                                 {employees.slice(0, 5).map((employee) => (
-                                    <Link
+                                    <div
                                         key={employee.id || employee.employeeId}
-                                        to={`/employees/${employee.employeeId}`}
                                         className="flex items-center justify-between p-3 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors duration-200"
                                     >
-                                        <div className="flex items-center">
+                                        <Link
+                                            to={`/employees/${employee.employeeId}`}
+                                            className="flex items-center flex-1"
+                                        >
                                             <div className="h-10 w-10 bg-gradient-to-br from-blue-100 to-blue-200 rounded-full flex items-center justify-center mr-3">
                                                 <span className="text-sm font-bold text-blue-600">
                                                     {employee.firstName?.charAt(0)}{employee.lastName?.charAt(0)}
@@ -334,12 +397,23 @@ const DepartmentDetail = () => {
                                                 <p className="font-medium text-gray-800">{employee.firstName} {employee.lastName}</p>
                                                 <p className="text-sm text-gray-600">{employee.jobTitle}</p>
                                             </div>
+                                        </Link>
+                                        <div className="flex items-center space-x-3">
+                                            <span className={`px-2.5 py-0.5 rounded-full text-xs font-medium ${employee.status === 'ACTIVE' ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'
+                                                }`}>
+                                                {employee.status}
+                                            </span>
+                                            {isAdmin && (
+                                                <button
+                                                    onClick={() => handleRemoveMember(employee.employeeId)}
+                                                    className="p-1 px-2 text-red-600 hover:bg-red-50 rounded border border-red-100 text-xs font-bold"
+                                                    title="Remove from department"
+                                                >
+                                                    Remove
+                                                </button>
+                                            )}
                                         </div>
-                                        <span className={`px-2.5 py-0.5 rounded-full text-xs font-medium ${employee.status === 'ACTIVE' ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'
-                                            }`}>
-                                            {employee.status}
-                                        </span>
-                                    </Link>
+                                    </div>
                                 ))}
                                 {employees.length > 5 && (
                                     <div className="text-center pt-2">
@@ -364,41 +438,104 @@ const DepartmentDetail = () => {
                 {/* Right Column */}
                 <div className="space-y-6">
                     {/* Manager Information */}
-                    {manager && (
-                        <div className="bg-white rounded-2xl shadow-sm p-6">
-                            <h3 className="text-lg font-semibold text-gray-800 mb-4">Department Manager</h3>
-                            <Link
-                                to={`/employees/${manager.employeeId}`}
-                                className="block hover:bg-gray-50 rounded-lg p-3 transition-colors duration-200"
-                            >
-                                <div className="flex items-center mb-3">
-                                    <div className="h-12 w-12 bg-gradient-to-br from-blue-100 to-blue-200 rounded-full flex items-center justify-center mr-3">
-                                        <span className="text-lg font-bold text-blue-600">
-                                            {manager.firstName?.charAt(0)}{manager.lastName?.charAt(0)}
-                                        </span>
-                                    </div>
-                                    <div>
-                                        <p className="font-semibold text-gray-800">{manager.firstName} {manager.lastName}</p>
-                                        <p className="text-sm text-gray-600">{manager.jobTitle}</p>
-                                    </div>
-                                </div>
-                                <div className="space-y-2 text-sm">
-                                    {manager.email && (
-                                        <div className="flex items-center text-gray-600">
-                                            <Mail className="h-4 w-4 mr-2" />
-                                            {manager.email}
-                                        </div>
-                                    )}
-                                    {manager.phone && (
-                                        <div className="flex items-center text-gray-600">
-                                            <Phone className="h-4 w-4 mr-2" />
-                                            {manager.phone}
-                                        </div>
-                                    )}
-                                </div>
-                            </Link>
+                    <div className="bg-white rounded-2xl shadow-sm p-6">
+                        <div className="flex justify-between items-center mb-4">
+                            <h3 className="text-lg font-semibold text-gray-800">Department Manager</h3>
+                            {isAdmin && !showEditManager && (
+                                <button
+                                    onClick={() => {
+                                        setShowEditManager(true);
+                                        setSelectedManagerId(department?.managerId || '');
+                                    }}
+                                    className="text-blue-600 hover:text-blue-800 text-sm font-medium"
+                                >
+                                    {manager ? 'Change' : 'Assign'}
+                                </button>
+                            )}
                         </div>
-                    )}
+
+                        {isAdmin && showEditManager ? (
+                            <div className="space-y-3">
+                                <select
+                                    value={selectedManagerId}
+                                    onChange={(e) => setSelectedManagerId(e.target.value)}
+                                    className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                                >
+                                    <option value="">No Manager Assigned</option>
+                                    {allEmployees.map(emp => (
+                                        <option key={emp.employeeId} value={emp.employeeId}>
+                                            {emp.firstName} {emp.lastName} ({emp.employeeId})
+                                        </option>
+                                    ))}
+                                </select>
+                                <div className="flex space-x-2">
+                                    <button
+                                        onClick={handleUpdateManager}
+                                        className="flex-1 px-3 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-sm font-medium"
+                                    >
+                                        Save
+                                    </button>
+                                    <button
+                                        onClick={() => setShowEditManager(false)}
+                                        className="flex-1 px-3 py-2 bg-white border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 text-sm font-medium"
+                                    >
+                                        Cancel
+                                    </button>
+                                </div>
+                            </div>
+                        ) : manager ? (
+                            <div className="relative group">
+                                <Link
+                                    to={`/employees/${manager.employeeId}`}
+                                    className="block hover:bg-gray-50 rounded-lg p-3 transition-colors duration-200"
+                                >
+                                    <div className="flex items-center mb-3">
+                                        <div className="h-12 w-12 bg-gradient-to-br from-blue-100 to-blue-200 rounded-full flex items-center justify-center mr-3">
+                                            <span className="text-lg font-bold text-blue-600">
+                                                {manager.firstName?.charAt(0)}{manager.lastName?.charAt(0)}
+                                            </span>
+                                        </div>
+                                        <div>
+                                            <p className="font-semibold text-gray-800">{manager.firstName} {manager.lastName}</p>
+                                            <p className="text-sm text-gray-600">{manager.jobTitle}</p>
+                                        </div>
+                                    </div>
+                                    <div className="space-y-2 text-sm">
+                                        {manager.email && (
+                                            <div className="flex items-center text-gray-600">
+                                                <Mail className="h-4 w-4 mr-2" />
+                                                {manager.email}
+                                            </div>
+                                        )}
+                                        {manager.phone && (
+                                            <div className="flex items-center text-gray-600">
+                                                <Phone className="h-4 w-4 mr-2" />
+                                                {manager.phone}
+                                            </div>
+                                        )}
+                                    </div>
+                                </Link>
+                                {isAdmin && (
+                                    <button
+                                        onClick={() => {
+                                            if (window.confirm('Are you sure you want to remove the manager?')) {
+                                                setSelectedManagerId('');
+                                                handleUpdateManager();
+                                            }
+                                        }}
+                                        className="absolute top-2 right-2 p-1 text-red-600 opacity-0 group-hover:opacity-100 transition-opacity duration-200 hover:bg-red-50 rounded"
+                                        title="Remove Manager"
+                                    >
+                                        Remove
+                                    </button>
+                                )}
+                            </div>
+                        ) : (
+                            <div className="text-center py-4 bg-gray-50 rounded-lg border border-dashed border-gray-300">
+                                <p className="text-sm text-gray-500">No manager assigned</p>
+                            </div>
+                        )}
+                    </div>
 
                     {/* Department Statistics */}
                     <div className="bg-white rounded-2xl shadow-sm p-6">
@@ -438,15 +575,56 @@ const DepartmentDetail = () => {
                     <div className="bg-white rounded-2xl shadow-sm p-6">
                         <h3 className="text-lg font-semibold text-gray-800 mb-4">Quick Actions</h3>
                         <div className="space-y-3">
-                            <Link
-                                to={`/employees/new?department=${department.name}`}
-                                className="flex items-center justify-between p-3 bg-blue-50 text-blue-700 rounded-lg hover:bg-blue-100 transition-colors duration-200"
-                            >
-                                <div className="flex items-center">
-                                    <User className="h-5 w-5 mr-3" />
-                                    <span>Add Employee</span>
+                            {isAdmin && (
+                                <div className="space-y-3">
+                                    {!showAddMember ? (
+                                        <button
+                                            onClick={() => setShowAddMember(true)}
+                                            className="w-full flex items-center justify-between p-3 bg-blue-50 text-blue-700 rounded-lg hover:bg-blue-100 transition-colors duration-200"
+                                        >
+                                            <div className="flex items-center">
+                                                <User className="h-5 w-5 mr-3" />
+                                                <span>Add Member</span>
+                                            </div>
+                                            <Plus className="h-4 w-4" />
+                                        </button>
+                                    ) : (
+                                        <div className="p-3 bg-gray-50 rounded-lg border border-gray-200">
+                                            <label className="block text-sm font-medium text-gray-700 mb-2">Select Employee</label>
+                                            <select
+                                                value={selectedEmployeeToAdd}
+                                                onChange={(e) => setSelectedEmployeeToAdd(e.target.value)}
+                                                className="w-full px-3 py-2 border border-gray-300 rounded-lg mb-3"
+                                            >
+                                                <option value="">Choose an employee...</option>
+                                                {allEmployees
+                                                    .filter(emp => emp.departmentId !== parseInt(id) && emp.department !== department.name)
+                                                    .map(emp => (
+                                                        <option key={emp.employeeId} value={emp.employeeId}>
+                                                            {emp.firstName} {emp.lastName} ({emp.employeeId})
+                                                        </option>
+                                                    ))
+                                                }
+                                            </select>
+                                            <div className="flex space-x-2">
+                                                <button
+                                                    onClick={handleAddMember}
+                                                    disabled={!selectedEmployeeToAdd}
+                                                    className="flex-1 px-3 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 text-sm font-medium"
+                                                >
+                                                    Add
+                                                </button>
+                                                <button
+                                                    onClick={() => setShowAddMember(false)}
+                                                    className="flex-1 px-3 py-2 bg-white border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 text-sm font-medium"
+                                                >
+                                                    Cancel
+                                                </button>
+                                            </div>
+                                        </div>
+                                    )}
                                 </div>
-                            </Link>
+                            )}
                             <Link
                                 to={`/employees?department=${department.name}`}
                                 className="flex items-center justify-between p-3 bg-green-50 text-green-700 rounded-lg hover:bg-green-100 transition-colors duration-200"

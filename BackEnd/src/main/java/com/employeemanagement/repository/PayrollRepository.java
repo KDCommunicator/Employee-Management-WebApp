@@ -22,10 +22,8 @@ public interface PayrollRepository extends JpaRepository<Payroll, Long> {
 
     Optional<Payroll> findByEmployeeIdAndPayMonth(String employeeId, YearMonth payMonth);
 
-    // Added to fix PayrollService errors
     List<Payroll> findByEmployeeIdAndPayMonthBetween(String employeeId, YearMonth start, YearMonth end);
 
-    // Added to fix PayrollService errors (handling parameter order variations)
     Optional<Payroll> findByPayMonthAndEmployeeId(YearMonth payMonth, String employeeId);
 
     List<Payroll> findByPayrollStatus(String status);
@@ -40,7 +38,6 @@ public interface PayrollRepository extends JpaRepository<Payroll, Long> {
 
     List<Payroll> findTop12ByOrderByPayMonthDesc();
 
-    // Also add this method for convenience
     @Query(value = "SELECT * FROM payrolls ORDER BY pay_month DESC LIMIT 12", nativeQuery = true)
     List<Payroll> findTop12Payrolls();
 

@@ -141,7 +141,7 @@ public class LeaveService {
     }
 
     public Map<String, Integer> getLeaveBalance(String employeeId) {
-        // This is a simplified version - in a real system, you'd track leave balances
+
         Map<String, Integer> balance = new HashMap<>();
 
         List<Leave> approvedLeaves = leaveRepository.findApprovedLeavesByEmployee(employeeId);
@@ -177,7 +177,7 @@ public class LeaveService {
 
     private void sendLeaveRequestNotification(Leave leave) {
         try {
-            String leaveLink = "/attendance/leave/" + leave.getId();
+            String leaveLink = "/attendance/leave/detail/" + leave.getId();
             Optional<Employee> leaveEmployee = employeeRepository.findByEmployeeId(leave.getEmployeeId());
             String employeeName = leaveEmployee.map(e -> e.getFirstName() + " " + e.getLastName())
                     .orElse("An employee");

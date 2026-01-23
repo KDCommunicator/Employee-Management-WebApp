@@ -191,7 +191,7 @@ const SurveyDetails = () => {
                                     {survey.status}
                                 </span>
                                 <span className="inline-flex px-3 py-1 bg-blue-50 text-blue-700 rounded-full text-xs font-medium">
-                                    {survey.type || 'General'}
+                                    {survey.surveyType || 'General'}
                                 </span>
                             </div>
                             <h1 className="text-3xl font-bold text-gray-900 mb-2">

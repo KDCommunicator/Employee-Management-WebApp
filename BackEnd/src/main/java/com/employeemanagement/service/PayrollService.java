@@ -32,7 +32,6 @@ public class PayrollService {
     @Autowired
     private EmployeeRepository employeeRepository;
 
-    // Get payrolls with optional filters
     public List<Payroll> getPayrolls(YearMonth yearMonth, String employeeId) {
         if (yearMonth != null && employeeId != null) {
             return payrollRepository.findByEmployeeIdAndPayMonthBetween(
@@ -53,7 +52,6 @@ public class PayrollService {
     @Autowired
     private AttendanceRepository attendanceRepository;
 
-    // Generate payroll for a specific month
     @Transactional
     public List<Payroll> generatePayroll(YearMonth month, List<String> employeeIds) {
         List<Payroll> generatedPayrolls = new ArrayList<>();
@@ -80,36 +78,82 @@ public class PayrollService {
                     .findByPayMonthAndEmployeeId(month, employee.getEmployeeId());
 
             if (existingPayroll.isPresent()) {
-                // Payroll already exists, skip or update
-                generatedPayrolls.add(existingPayroll.get());
-            } else {
-                // Calculate attendance stats
+                // Update existing payroll with new calculations
+                Payroll payroll = existingPayroll.get();
+
                 List<Attendance> attendanceRecords = attendanceRepository
                         .findByEmployeeIdAndDateBetween(
                                 employee.getEmployeeId(), startDate, endDate);
 
-                int totalWorkingDays = month.lengthOfMonth(); // Simplified, should exclude weekends normally
+                int totalWorkingDays = month.lengthOfMonth();
                 int presentDays = 0;
                 int lateDays = 0;
                 int halfDays = 0;
-                int overtimeDays = 0; // If you track this
+                int overtimeDays = 0;
 
                 for (com.employeemanagement.model.Attendance att : attendanceRecords) {
                     if ("PRESENT".equalsIgnoreCase(att.getStatus()) || "ON_TIME".equalsIgnoreCase(att.getStatus())) {
                         presentDays++;
                     } else if ("LATE".equalsIgnoreCase(att.getStatus())) {
-                        presentDays++; // Count as present but maybe penalize? Keeping simple for now
+                        presentDays++;
                         lateDays++;
                     } else if ("HALF_DAY".equalsIgnoreCase(att.getStatus())) {
-                        // half day logic if needed
                         halfDays++;
                     }
                 }
 
-                // Effective present days (logic can be customized)
                 double effectivePresentDays = presentDays + (halfDays * 0.5);
                 int absentDays = totalWorkingDays - (int) Math.ceil(effectivePresentDays);
-                // Ensure no negative absent days if manual overrides exist
+                if (absentDays < 0)
+                    absentDays = 0;
+
+                // Create updated payroll object
+                Payroll updatedData = createPayrollForEmployee(employee, month, paymentDate,
+                        totalWorkingDays, (int) effectivePresentDays, absentDays, lateDays, overtimeDays);
+
+                // Copy relevant fields back to the managed entity
+                payroll.setBasicSalary(updatedData.getBasicSalary());
+                payroll.setHra(updatedData.getHra());
+                payroll.setSpecialAllowance(updatedData.getSpecialAllowance());
+                payroll.setTotalEarnings(updatedData.getTotalEarnings());
+                payroll.setPfDeduction(updatedData.getPfDeduction());
+                payroll.setEsiDeduction(updatedData.getEsiDeduction());
+                payroll.setTds(updatedData.getTds());
+                payroll.setProfessionalTax(updatedData.getProfessionalTax());
+                payroll.setOtherDeductions(updatedData.getOtherDeductions());
+                payroll.setTotalDeductions(updatedData.getTotalDeductions());
+                payroll.setNetSalary(updatedData.getNetSalary()); // This now has the Math.max(0, ...) cap
+                payroll.setAbsentDays(absentDays);
+                payroll.setPresentDays((int) effectivePresentDays);
+                // ... other fields are updated in createPayrollForEmployee but we need to
+                // ensure they reflect here
+
+                generatedPayrolls.add(payrollRepository.save(payroll));
+            } else {
+
+                List<Attendance> attendanceRecords = attendanceRepository
+                        .findByEmployeeIdAndDateBetween(
+                                employee.getEmployeeId(), startDate, endDate);
+
+                int totalWorkingDays = month.lengthOfMonth();
+                int presentDays = 0;
+                int lateDays = 0;
+                int halfDays = 0;
+                int overtimeDays = 0;
+
+                for (com.employeemanagement.model.Attendance att : attendanceRecords) {
+                    if ("PRESENT".equalsIgnoreCase(att.getStatus()) || "ON_TIME".equalsIgnoreCase(att.getStatus())) {
+                        presentDays++;
+                    } else if ("LATE".equalsIgnoreCase(att.getStatus())) {
+                        presentDays++;
+                        lateDays++;
+                    } else if ("HALF_DAY".equalsIgnoreCase(att.getStatus())) {
+                        halfDays++;
+                    }
+                }
+
+                double effectivePresentDays = presentDays + (halfDays * 0.5);
+                int absentDays = totalWorkingDays - (int) Math.ceil(effectivePresentDays);
                 if (absentDays < 0)
                     absentDays = 0;
 
@@ -189,7 +233,7 @@ public class PayrollService {
 
         // Calculate final amounts
         payroll.setGrossSalary(totalEarnings);
-        payroll.setNetSalary(totalEarnings - totalDeductions);
+        payroll.setNetSalary(Math.max(0.0, totalEarnings - totalDeductions));
 
         // Set attendance summary
         payroll.setTotalWorkingDays(totalWorkingDays);
@@ -242,7 +286,7 @@ public class PayrollService {
             payroll.setTotalDeductions(calculateTotalDeductions(payroll));
         }
         if (payroll.getNetSalary() == null) {
-            payroll.setNetSalary(payroll.getTotalEarnings() - payroll.getTotalDeductions());
+            payroll.setNetSalary(Math.max(0.0, payroll.getTotalEarnings() - payroll.getTotalDeductions()));
         }
 
         return payrollRepository.save(payroll);
@@ -271,7 +315,7 @@ public class PayrollService {
                     // Recalculate totals
                     payroll.setTotalEarnings(calculateTotalEarnings(payroll));
                     payroll.setTotalDeductions(calculateTotalDeductions(payroll));
-                    payroll.setNetSalary(payroll.getTotalEarnings() - payroll.getTotalDeductions());
+                    payroll.setNetSalary(Math.max(0.0, payroll.getTotalEarnings() - payroll.getTotalDeductions()));
 
                     payroll.setPayrollStatus(payrollDetails.getPayrollStatus());
                     payroll.setPaymentMode(payrollDetails.getPaymentMode());

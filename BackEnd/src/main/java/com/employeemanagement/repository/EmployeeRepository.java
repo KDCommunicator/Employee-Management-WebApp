@@ -5,9 +5,11 @@ import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.employeemanagement.model.Employee;
 
@@ -38,9 +40,13 @@ public interface EmployeeRepository extends JpaRepository<Employee, Long> {
         // Find by department and status
         List<Employee> findByDepartmentAndStatus(String department, String status);
 
-        // Find by reporting manager
         @Query("SELECT e FROM Employee e WHERE e.reportingManagerId = :managerId")
         List<Employee> findByReportingManager(@Param("managerId") String managerId);
+
+        @Modifying
+        @Transactional
+        @Query("UPDATE Employee e SET e.reportingManagerName = :managerName WHERE e.reportingManagerId = :managerId")
+        void updateReportingManagerName(@Param("managerId") String managerId, @Param("managerName") String managerName);
 
         // Find employees by hire date range
         @Query("SELECT e FROM Employee e WHERE e.hireDate BETWEEN :startDate AND :endDate")

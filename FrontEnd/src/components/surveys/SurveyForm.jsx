@@ -25,7 +25,7 @@ const SurveyForm = () => {
     const [formData, setFormData] = useState({
         title: '',
         description: '',
-        type: 'GENERAL',
+        surveyType: 'GENERAL',
         status: 'DRAFT',
         expiresAt: '',
         questions: []
@@ -59,7 +59,7 @@ const SurveyForm = () => {
             setFormData({
                 title: data.title || '',
                 description: data.description || '',
-                type: data.type || 'GENERAL',
+                surveyType: data.surveyType || 'GENERAL',
                 status: data.status || 'DRAFT',
                 expiresAt: data.expiresAt ? data.expiresAt.split('T')[0] : '',
                 questions: parsedQuestions
@@ -196,8 +196,8 @@ const SurveyForm = () => {
                                     Survey Type
                                 </label>
                                 <select
-                                    name="type"
-                                    value={formData.type}
+                                    name="surveyType"
+                                    value={formData.surveyType}
                                     onChange={handleChange}
                                     className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                                     required

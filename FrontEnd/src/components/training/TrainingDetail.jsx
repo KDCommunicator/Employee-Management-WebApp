@@ -57,6 +57,22 @@ const TrainingDetail = () => {
         }
     };
 
+    const handleCancel = async () => {
+        if (!window.confirm('Are you sure you want to cancel this training program? This will notify all participants.')) return;
+
+        try {
+            setLoading(true);
+            await trainingAPI.cancel(id);
+            alert('Training program cancelled successfully');
+            fetchTraining();
+        } catch (error) {
+            console.error('Error cancelling training:', error);
+            alert('Failed to cancel training program. Please try again.');
+        } finally {
+            setLoading(false);
+        }
+    };
+
     const isEnrolled = training?.participants?.some(p => p.employeeId === user?.employeeId);
 
     if (loading) return <LoadingSpinner />;
@@ -90,12 +106,22 @@ const TrainingDetail = () => {
                 </div>
                 <div className="flex space-x-3">
                     {isAdmin ? (
-                        <button
-                            onClick={() => navigate(`/training/${id}/edit`)}
-                            className="px-5 py-2.5 bg-white border border-gray-200 rounded-2xl shadow-sm text-sm font-bold text-gray-700 hover:bg-slate-50 hover:border-blue-400 transition-all duration-200 flex items-center ring-1 ring-slate-900/5"
-                        >
-                            Edit Program
-                        </button>
+                        <div className="flex space-x-3">
+                            {training.status !== 'CANCELLED' && training.status !== 'COMPLETED' && (
+                                <button
+                                    onClick={handleCancel}
+                                    className="px-5 py-2.5 bg-red-50 border border-red-200 rounded-2xl shadow-sm text-sm font-bold text-red-600 hover:bg-red-100 transition-all duration-200 flex items-center"
+                                >
+                                    Cancel Program
+                                </button>
+                            )}
+                            <button
+                                onClick={() => navigate(`/training/${id}/edit`)}
+                                className="px-5 py-2.5 bg-white border border-gray-200 rounded-2xl shadow-sm text-sm font-bold text-gray-700 hover:bg-slate-50 hover:border-blue-400 transition-all duration-200 flex items-center ring-1 ring-slate-900/5"
+                            >
+                                Edit Program
+                            </button>
+                        </div>
                     ) : (
                         <>
                             {isEnrolled ? (

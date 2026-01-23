@@ -26,16 +26,12 @@ public interface TaskRepository extends JpaRepository<Task, Long> {
 
         List<Task> findByEmployeeIdAndStatus(String employeeId, String status);
 
-        // Added to fix TaskService errors
         List<Task> findByEmployeeIdAndStatusAndPriority(String employeeId, String status, String priority);
 
-        // Added to fix TaskService errors
         List<Task> findByEmployeeIdAndPriority(String employeeId, String priority);
 
-        // Added to fix TaskService errors
         List<Task> findByStatusAndPriority(String status, String priority);
 
-        // Added to fix TaskService errors
         List<Task> findByProjectId(String projectId);
 
         List<Task> findByCreatedAtBetween(LocalDateTime start, LocalDateTime end);

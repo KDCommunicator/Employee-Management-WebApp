@@ -198,6 +198,30 @@ public class TaskService {
                 "New comment on task: " + taskId,
                 comment.getEmployeeId(), String.valueOf(taskId)));
 
+        // Send notification to admin
+        try {
+            Optional<Task> task = taskRepository.findById(taskId);
+            if (task.isPresent()) {
+                String taskLink = "/tasks/" + task.get().getId();
+                String commenterName = comment.getEmployeeName() != null ? comment.getEmployeeName() : "An employee";
+
+                List<User> admins = userRepository.findByRole("ADMIN");
+                for (User admin : admins) {
+                    Optional<Employee> adminEmployee = employeeRepository.findByEmployeeId(admin.getEmployeeId());
+                    if (adminEmployee.isPresent() && adminEmployee.get().getId() != null) {
+                        notificationService.createNotification(
+                                "New Comment on Task",
+                                commenterName + " commented on task: " + task.get().getTitle(),
+                                "info",
+                                adminEmployee.get().getId(),
+                                taskLink);
+                    }
+                }
+            }
+        } catch (Exception e) {
+            System.err.println("Failed to send comment notification: " + e.getMessage());
+        }
+
         return savedComment;
     }
 

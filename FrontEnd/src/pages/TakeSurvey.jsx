@@ -124,7 +124,7 @@ const TakeSurvey = () => {
             <div className="bg-white rounded-2xl shadow-sm overflow-hidden border border-gray-100">
                 <div className="p-8 border-b border-gray-100 bg-gray-50/50">
                     <span className="inline-block px-3 py-1 bg-blue-100 text-blue-700 rounded-full text-xs font-medium mb-3">
-                        {survey?.type || 'Assessment'}
+                        {survey?.surveyType || 'Assessment'}
                     </span>
                     <h1 className="text-2xl font-bold text-gray-800 mb-2">
                         {survey?.title}

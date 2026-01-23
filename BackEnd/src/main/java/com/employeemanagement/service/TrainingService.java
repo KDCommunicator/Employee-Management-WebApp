@@ -38,17 +38,26 @@ public class TrainingService {
     private EmployeeRepository employeeRepository;
 
     public List<Training> getAllTrainings() {
-        return trainingRepository.findAll();
+        List<Training> trainings = trainingRepository.findAll();
+        trainings.forEach(this::updateDynamicStatus);
+        return trainings;
     }
 
     public Optional<Training> getTrainingById(Long id) {
-        return trainingRepository.findById(id);
+        return trainingRepository.findById(id)
+                .map(training -> {
+                    updateDynamicStatus(training);
+                    return training;
+                });
     }
 
     @Transactional
     public Training createTraining(Training training) {
         if (training.getTrainingId() == null) {
             training.setTrainingId("TRAIN" + UUID.randomUUID().toString().substring(0, 8).toUpperCase());
+        }
+        if (training.getStatus() == null || (!"CANCELLED".equals(training.getStatus()))) {
+            updateDynamicStatus(training);
         }
         training.setCreatedAt(LocalDateTime.now());
         training.setUpdatedAt(LocalDateTime.now());
@@ -69,7 +78,7 @@ public class TrainingService {
     private void notifyEmployeesAboutTraining(Training training) {
         try {
             List<Employee> allEmployees = employeeRepository.findAll();
-            String link = "/trainings/" + training.getId();
+            String link = "/training/" + training.getId();
             int notificationCount = 0;
 
             for (Employee employee : allEmployees) {
@@ -103,11 +112,17 @@ public class TrainingService {
                     training.setDurationHours(trainingDetails.getDurationHours());
                     training.setLocation(trainingDetails.getLocation());
                     training.setMaxParticipants(trainingDetails.getMaxParticipants());
-                    training.setStatus(trainingDetails.getStatus());
                     training.setCost(trainingDetails.getCost());
                     training.setBudgetApproved(trainingDetails.getBudgetApproved());
                     training.setTrainerName(trainingDetails.getTrainerName());
                     training.setTrainerEmail(trainingDetails.getTrainerEmail());
+                    // Apply status from details, then update dynamically if not cancelled
+                    if (!"CANCELLED".equals(trainingDetails.getStatus())) {
+                        training.setStatus(trainingDetails.getStatus()); // Set status from details
+                        updateDynamicStatus(training); // Then update dynamically based on dates
+                    } else {
+                        training.setStatus(trainingDetails.getStatus()); // If cancelled, just set it
+                    }
                     training.setUpdatedAt(LocalDateTime.now());
 
                     Training saved = trainingRepository.save(training);
@@ -167,6 +182,16 @@ public class TrainingService {
         // Check if training exists and has capacity
         Training training = trainingRepository.findById(trainingId)
                 .orElseThrow(() -> new RuntimeException("Training not found with ID: " + trainingId));
+
+        updateDynamicStatus(training);
+
+        if ("CANCELLED".equals(training.getStatus())) {
+            throw new RuntimeException("Cannot register for a cancelled training program.");
+        }
+
+        if (!"UPCOMING".equals(training.getStatus())) {
+            throw new RuntimeException("Enrollment is only allowed for upcoming training programs.");
+        }
 
         if (training.getMaxParticipants() != null && training.getCurrentParticipants() != null &&
                 training.getCurrentParticipants() >= training.getMaxParticipants()) {
@@ -228,6 +253,59 @@ public class TrainingService {
                     return participantRepository.save(participant);
                 })
                 .orElseThrow(() -> new RuntimeException("Participant not found"));
+    }
+
+    @Transactional
+    public Training cancelTraining(Long id) {
+        return trainingRepository.findById(id)
+                .map(training -> {
+                    training.setStatus("CANCELLED");
+                    training.setUpdatedAt(LocalDateTime.now());
+                    Training saved = trainingRepository.save(training);
+
+                    // Notify participants
+                    List<TrainingParticipant> participants = participantRepository.findByTrainingId(id);
+                    for (TrainingParticipant p : participants) {
+                        try {
+                            Optional<Employee> emp = employeeRepository.findByEmployeeId(p.getEmployeeId());
+                            emp.ifPresent(employee -> notificationService.createNotification(
+                                    "Training Cancelled",
+                                    "The training program '" + training.getTitle() + "' has been cancelled.",
+                                    "warning",
+                                    employee.getId(),
+                                    "/training/" + training.getId()));
+                        } catch (Exception e) {
+                            System.err.println("Failed to notify participant of cancellation: " + e.getMessage());
+                        }
+                    }
+                    return saved;
+                })
+                .orElseThrow(() -> new RuntimeException("Training not found"));
+    }
+
+    private void updateDynamicStatus(Training training) {
+        if ("CANCELLED".equals(training.getStatus())) {
+            return;
+        }
+
+        LocalDate now = LocalDate.now();
+        String oldStatus = training.getStatus();
+        String newStatus = oldStatus;
+
+        if (training.getStartDate() != null && training.getEndDate() != null) {
+            if (now.isBefore(training.getStartDate())) {
+                newStatus = "UPCOMING";
+            } else if (now.isAfter(training.getEndDate())) {
+                newStatus = "COMPLETED";
+            } else {
+                newStatus = "ONGOING";
+            }
+        }
+
+        if (!Objects.equals(oldStatus, newStatus)) {
+            training.setStatus(newStatus);
+            trainingRepository.save(training);
+        }
     }
 
     public List<Training> getUpcomingTrainings() {

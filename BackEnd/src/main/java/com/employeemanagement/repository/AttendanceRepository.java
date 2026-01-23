@@ -40,7 +40,7 @@ public interface AttendanceRepository extends JpaRepository<Attendance, Long> {
         // Find by employee ID and status
         List<Attendance> findByEmployeeIdAndStatus(String employeeId, String status);
 
-        // Custom query example: Get attendance count for a specific date
+        // Get attendance count for a specific date
         @Query("SELECT COUNT(DISTINCT a.employeeId) FROM Attendance a WHERE a.date = :date AND a.status = :status")
         Long countByDateAndStatus(@Param("date") LocalDate date, @Param("status") String status);
 

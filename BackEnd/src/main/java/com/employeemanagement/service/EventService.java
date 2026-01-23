@@ -37,7 +37,7 @@ public class EventService {
         // Send notification to all active employees
         try {
             List<Employee> allEmployees = employeeRepository.findAll();
-            String link = "/dashboard"; // Events are shown on dashboard calendar
+            String link = "/dashboard";
 
             for (Employee employee : allEmployees) {
                 if (employee.getId() != null && "ACTIVE".equals(employee.getStatus())) {

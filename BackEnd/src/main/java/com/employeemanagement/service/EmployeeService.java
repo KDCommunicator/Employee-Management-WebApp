@@ -6,7 +6,7 @@ import java.util.List;
 import java.util.Optional;
 
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.lang.NonNull; // ← CORRECT IMPORT
+import org.springframework.lang.NonNull;
 import org.springframework.stereotype.Service;
 
 import com.employeemanagement.model.Employee;
@@ -133,7 +133,7 @@ public class EmployeeService {
                 user.setFirstName(employee.getFirstName());
                 user.setLastName(employee.getLastName());
                 user.setEmployeeId(savedEmployee.getEmployeeId());
-                user.setRole("EMPLOYEE"); // Default role
+                user.setRole("EMPLOYEE");
                 user.setDepartment(employee.getDepartment());
                 user.setIsActive(true);
 
@@ -145,13 +145,26 @@ public class EmployeeService {
         return savedEmployee;
     }
 
-    // Update by database ID (Long) - NEW
+    // Update by database ID (Long)
     @org.springframework.transaction.annotation.Transactional
     public Employee updateEmployee(Long id, Employee employeeDetails) {
         return employeeRepository.findById(id)
                 .map(employee -> {
+                    String oldFirstName = employee.getFirstName();
+                    String oldLastName = employee.getLastName();
+
                     updateEmployeeFields(employee, employeeDetails);
-                    return employeeRepository.save(employee);
+                    Employee updated = employeeRepository.save(employee);
+
+                    // Sync name if changed
+                    if ((employeeDetails.getFirstName() != null && !employeeDetails.getFirstName().equals(oldFirstName))
+                            ||
+                            (employeeDetails.getLastName() != null
+                                    && !employeeDetails.getLastName().equals(oldLastName))) {
+                        syncEmployeeName(updated);
+                    }
+
+                    return updated;
                 })
                 .orElseThrow(() -> new RuntimeException("Employee not found with id: " + id));
     }
@@ -161,10 +174,53 @@ public class EmployeeService {
     public Employee updateEmployeeByEmployeeId(String employeeId, Employee employeeDetails) {
         return employeeRepository.findByEmployeeId(employeeId)
                 .map(employee -> {
+                    String oldFirstName = employee.getFirstName();
+                    String oldLastName = employee.getLastName();
+
                     updateEmployeeFields(employee, employeeDetails);
-                    return employeeRepository.save(employee);
+                    Employee updated = employeeRepository.save(employee);
+
+                    // Sync name if changed
+                    if ((employeeDetails.getFirstName() != null && !employeeDetails.getFirstName().equals(oldFirstName))
+                            ||
+                            (employeeDetails.getLastName() != null
+                                    && !employeeDetails.getLastName().equals(oldLastName))) {
+                        syncEmployeeName(updated);
+                    }
+
+                    return updated;
                 })
                 .orElseThrow(() -> new RuntimeException("Employee not found with employeeId: " + employeeId));
+    }
+
+    // Synchronize employee name across all related entities to maintain data
+    // consistency
+    private void syncEmployeeName(Employee employee) {
+        String fullName = employee.getFirstName() + " " + employee.getLastName();
+        String employeeId = employee.getEmployeeId();
+
+        log.info("Synchronizing name for employee {}: {}", employeeId, fullName);
+
+        // 1. Update User account
+        userRepository.updateNameByEmployeeId(employeeId, employee.getFirstName(), employee.getLastName());
+
+        // 2. Update subordinates' reporting manager name
+        employeeRepository.updateReportingManagerName(employeeId, fullName);
+
+        // 3. Update task comments
+        taskCommentRepository.updateEmployeeName(employeeId, fullName);
+
+        // 4. Update project members
+        projectMemberRepository.updateEmployeeName(employeeId, fullName);
+
+        // 5. Update performance reviews (where reviewer)
+        performanceReviewRepository.updateReviewerName(employeeId, fullName);
+
+        // 6. Update training participants
+        trainingParticipantRepository.updateEmployeeName(employeeId, fullName);
+
+        // 7. Update survey responses
+        surveyResponseRepository.updateEmployeeName(employeeId, fullName);
     }
 
     private void updateEmployeeFields(Employee employee, Employee details) {
@@ -203,7 +259,7 @@ public class EmployeeService {
         employee.setUpdatedAt(LocalDateTime.now());
     }
 
-    // Delete by database ID (Long) - FIXED Cascade
+    // Delete by database ID (Long)
     @org.springframework.transaction.annotation.Transactional
     public void deleteEmployee(@NonNull Long id) {
         Employee employee = employeeRepository.findById(id)
@@ -258,7 +314,7 @@ public class EmployeeService {
         // Handle projects where employee is manager (set manager to null)
         java.util.List<com.employeemanagement.model.Project> projects = projectRepository.findByManager(employeeId);
         for (com.employeemanagement.model.Project proj : projects) {
-            proj.setManager(null); // Assuming setManager exists, otherwise need to check
+            proj.setManager(null);
             projectRepository.save(proj);
         }
 
@@ -277,7 +333,7 @@ public class EmployeeService {
             employeeRepository.save(sub);
         }
 
-        // Handle Performance Reviews where employee is reviewer
+        // Handle Performance Reviews where an Admin is reviewer
         java.util.List<com.employeemanagement.model.PerformanceReview> reviewsConducted = performanceReviewRepository
                 .findByReviewerId(employeeId);
         for (com.employeemanagement.model.PerformanceReview review : reviewsConducted) {
@@ -286,7 +342,7 @@ public class EmployeeService {
             performanceReviewRepository.save(review);
         }
 
-        // Handle Trainings created by or led by employee
+        // Handle Trainings created by an Admin
         java.util.List<com.employeemanagement.model.Training> createdTrainings = trainingRepository
                 .findByCreatedBy(employeeId);
         for (com.employeemanagement.model.Training training : createdTrainings) {
@@ -304,7 +360,7 @@ public class EmployeeService {
             }
         }
 
-        // Handle Engagement Surveys created by employee
+        // Handle Engagement Surveys created by Admin
         java.util.List<com.employeemanagement.model.EngagementSurvey> createdSurveys = engagementSurveyRepository
                 .findByCreatedBy(employeeId);
         for (com.employeemanagement.model.EngagementSurvey survey : createdSurveys) {
@@ -312,10 +368,6 @@ public class EmployeeService {
             engagementSurveyRepository.save(survey);
         }
 
-        // Delete associated User account directly using the new repository method
-        // This handles cases where there might be duplicate user records for the same
-        // employeeId
-        // breaking the previous findByEmployeeId().ifPresent() flow
         userRepository.deleteByEmployeeId(employeeId);
     }
 
@@ -347,7 +399,6 @@ public class EmployeeService {
         return employeeRepository.findByEmail(email).isPresent();
     }
 
-    // Additional methods using your repository
     public List<Employee> getEmployeesByEmploymentType(String employmentType) {
         return employeeRepository.findByEmploymentType(employmentType);
     }

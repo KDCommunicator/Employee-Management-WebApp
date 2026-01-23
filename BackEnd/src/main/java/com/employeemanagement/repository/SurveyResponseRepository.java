@@ -3,9 +3,11 @@ package com.employeemanagement.repository;
 import java.util.List;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.employeemanagement.model.SurveyResponse;
 
@@ -15,6 +17,12 @@ public interface SurveyResponseRepository extends JpaRepository<SurveyResponse, 
     List<SurveyResponse> findBySurveyId(Long surveyId);
 
     List<SurveyResponse> findByEmployeeId(String employeeId);
+
+    @Modifying
+    @Transactional
+    @Query("UPDATE SurveyResponse sr SET sr.employeeName = :employeeName WHERE sr.employeeId = :employeeId")
+    void updateEmployeeName(@Param("employeeId") String employeeId,
+            @Param("employeeName") String employeeName);
 
     SurveyResponse findBySurveyIdAndEmployeeId(Long surveyId, String employeeId);
 
@@ -36,7 +44,7 @@ public interface SurveyResponseRepository extends JpaRepository<SurveyResponse, 
     @Query("SELECT sr FROM SurveyResponse sr WHERE sr.surveyId = :surveyId ORDER BY sr.submittedAt DESC")
     List<SurveyResponse> findLatestResponses(@Param("surveyId") Long surveyId);
 
-    @org.springframework.data.jpa.repository.Modifying
-    @org.springframework.transaction.annotation.Transactional
+    @Modifying
+    @Transactional
     void deleteByEmployeeId(String employeeId);
 }

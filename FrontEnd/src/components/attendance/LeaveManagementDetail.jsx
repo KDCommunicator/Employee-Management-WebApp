@@ -106,13 +106,15 @@ const LeaveManagementDetail = () => {
                     Back to Leave Management
                 </button>
                 <div className="flex space-x-3">
-                    <button
-                        onClick={() => navigate(`/attendance/leave/edit/${id}`)}
-                        className="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 flex items-center shadow-sm transition-all"
-                    >
-                        <Edit className="h-4 w-4 mr-2" />
-                        Edit Request
-                    </button>
+                    {user?.employeeId === leaveRequest?.employeeId && leaveRequest?.status === 'PENDING' && (
+                        <button
+                            onClick={() => navigate(`/attendance/leave/edit/${id}`)}
+                            className="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 flex items-center shadow-sm transition-all"
+                        >
+                            <Edit className="h-4 w-4 mr-2" />
+                            Edit Request
+                        </button>
+                    )}
                 </div>
             </div>
 

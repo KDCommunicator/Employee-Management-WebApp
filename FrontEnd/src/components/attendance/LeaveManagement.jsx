@@ -382,22 +382,24 @@ const LeaveManagement = () => {
                             >
                                 <FileText className="h-5 w-5" />
                             </button>
-                            {user?.role !== 'ADMIN' && (
-                                <button
-                                    onClick={() => navigate(`edit/${request.id}`)}
-                                    className="p-2 text-gray-600 hover:text-gray-800 hover:bg-gray-50 rounded-lg"
-                                    title="Edit"
-                                >
-                                    <Edit className="h-5 w-5" />
-                                </button>
+                            {user?.employeeId === request.employeeId && request.status === 'PENDING' && (
+                                <>
+                                    <button
+                                        onClick={() => navigate(`edit/${request.id}`)}
+                                        className="p-2 text-gray-600 hover:text-gray-800 hover:bg-gray-50 rounded-lg"
+                                        title="Edit"
+                                    >
+                                        <Edit className="h-5 w-5" />
+                                    </button>
+                                    <button
+                                        onClick={() => handleDelete(request.id)}
+                                        className="p-2 text-red-600 hover:text-red-800 hover:bg-red-50 rounded-lg"
+                                        title="Delete"
+                                    >
+                                        <Trash2 className="h-5 w-5" />
+                                    </button>
+                                </>
                             )}
-                            <button
-                                onClick={() => handleDelete(request.id)}
-                                className="p-2 text-red-600 hover:text-red-800 hover:bg-red-50 rounded-lg"
-                                title="Delete"
-                            >
-                                <Trash2 className="h-5 w-5" />
-                            </button>
                         </div>
                     )}
                     emptyMessage="No leave requests found."

@@ -47,7 +47,6 @@ public class PositionService {
         structure.setMinSalary(position.getSalaryRangeMin());
         structure.setMaxSalary(position.getSalaryRangeMax());
         structure.setDescription("Automatic grade for " + position.getTitle());
-        // Benefits could be empty or mapped from somewhere else if needed
         salaryStructureService.create(structure);
     }
 

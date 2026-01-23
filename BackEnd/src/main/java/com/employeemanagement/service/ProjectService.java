@@ -105,7 +105,7 @@ public class ProjectService {
             Optional<Project> project = projectRepository.findById(member.getProjectId());
 
             if (employee.isPresent() && employee.get().getId() != null && project.isPresent()) {
-                String link = "/projects/" + member.getProjectId();
+                String link = "/tasks/projects/" + member.getProjectId();
                 notificationService.createNotification(
                         "New Project Assignment",
                         "You have been added to project: " + project.get().getName(),

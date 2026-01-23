@@ -33,7 +33,7 @@ public interface TrainingRepository extends JpaRepository<Training, Long> {
     @Query(value = "SELECT * FROM trainings WHERE start_date > date('now') AND status = 'UPCOMING'", nativeQuery = true)
     List<Training> findUpcomingTrainings();
 
-    Optional<Training> findByTrainingId(String trainingId); // This line needs Optional import
+    Optional<Training> findByTrainingId(String trainingId);
 
     @Query("SELECT t FROM Training t WHERE LOWER(t.title) LIKE LOWER(CONCAT('%', :keyword, '%')) OR LOWER(t.description) LIKE LOWER(CONCAT('%', :keyword, '%'))")
     List<Training> searchByKeyword(@Param("keyword") String keyword);

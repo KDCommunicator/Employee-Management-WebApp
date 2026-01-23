@@ -63,6 +63,15 @@ public class TrainingController {
         return ResponseEntity.noContent().build();
     }
 
+    @PutMapping("/{id}/cancel")
+    public ResponseEntity<Training> cancelTraining(@PathVariable Long id) {
+        try {
+            return ResponseEntity.ok(trainingService.cancelTraining(id));
+        } catch (RuntimeException e) {
+            return ResponseEntity.notFound().build();
+        }
+    }
+
     @GetMapping("/{id}/participants")
     public ResponseEntity<List<TrainingParticipant>> getTrainingParticipants(@PathVariable Long id) {
         return ResponseEntity.ok(trainingService.getTrainingParticipants(id));
